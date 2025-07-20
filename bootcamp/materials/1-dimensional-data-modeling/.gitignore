@@ -131,8 +131,13 @@ dmypy.json
 dump.sql
 
 # Personal workspace files
-.idea/*
-.vscode/*
+.idea
+.vscode
 
 postgres-data/*
 homework/your_username
+.idea/
+.DS_Store
+.venv/
+.env
+.vscode

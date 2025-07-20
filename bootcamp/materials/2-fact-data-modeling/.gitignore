@@ -136,3 +136,8 @@ dump.sql
 
 postgres-data/*
 homework/your_username
+.idea/
+.DS_Store
+.venv/
+.env
+.vscode
