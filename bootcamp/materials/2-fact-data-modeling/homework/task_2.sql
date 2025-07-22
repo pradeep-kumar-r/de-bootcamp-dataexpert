@@ -9,17 +9,8 @@ DROP TABLE IF EXISTS user_devices_cumulated;
 
 CREATE TABLE user_devices_cumulated (
     user_id TEXT,
-    device_activity_datelist JSONB,
+    browser_type TEXT,
+    device_activity_datelist TEXT[],
     as_of_date DATE,
-    PRIMARY KEY (user_id, as_of_date)
+    PRIMARY KEY (user_id, browser_type, as_of_date)
 );
-
-
--- ALTERNATE APPROACH
--- CREATE TABLE user_devices_cumulated (
---     user_id NUMERIC,
---     browser_type TEXT,
---     activity_datelist DATE[],
---     as_of_date DATE,
---     PRIMARY KEY (user_id, as_of_date)
--- );

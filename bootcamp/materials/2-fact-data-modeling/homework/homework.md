@@ -12,9 +12,9 @@ Construct the following eight queries:
 
 - A cumulative query to generate `device_activity_datelist` from `events`
 
-- A `datelist_int` generation query. Convert the `device_activity_datelist` column into a `datelist_int` column 
+- A `datelist_int` generation query. Convert the `device_activity_datelist` column into a `datelist_int` column
 
-- A DDL for `hosts_cumulated` table 
+- A DDL for `hosts_cumulated` table
   - a `host_activity_datelist` which logs to see which dates each host is experiencing any activity
   
 - The incremental query to generate `host_activity_datelist`

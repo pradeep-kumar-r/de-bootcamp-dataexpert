@@ -1,5 +1,7 @@
 -- *** HOMEWORK ***
 -- - A cumulative query to generate `device_activity_datelist` from `events`
+-- - A `datelist_int` generation query. Convert the `device_activity_datelist` column into a `datelist_int` column 
+
 
 
 -- Create a de-duped & denormalized version of events while joining device info
@@ -23,7 +25,8 @@ CREATE TABLE events_dedup_denorm (
 );
 
 INSERT INTO events_dedup_denorm
-SELECT e.user_id::TEXT,
+SELECT DISTINCT
+e.user_id::TEXT,
 e.device_id::TEXT,
 e.event_time::TIMESTAMP,
 DATE_TRUNC('day', e.event_time::TIMESTAMP)::DATE AS event_date,
@@ -36,11 +39,7 @@ COALESCE(d.os_version, 'Unknown') AS os_version,
 e.host,
 e.referrer,
 e.url
-FROM (
-    SELECT DISTINCT * 
-    FROM events 
-    WHERE user_id IS NOT NULL
-) e
+FROM (SELECT DISTINCT * FROM events) e
 LEFT JOIN (
     SELECT DISTINCT
     device_id,
@@ -51,8 +50,10 @@ LEFT JOIN (
     os_type,
     os_version_major::TEXT || '.' || os_version_minor::TEXT || '.' || os_version_patch::TEXT as os_version
     FROM devices 
-) d ON e.device_id = d.device_id;
+) d ON e.device_id = d.device_id
+WHERE e.user_id IS NOT NULL;
     
+
 
 -- Append data to user_devices_cumulated, one day at a time
 DO $$
@@ -72,84 +73,40 @@ DO $$
             WITH
             history AS (
                 SELECT user_id,
+                browser_type,
                 device_activity_datelist,
                 as_of_date
                 FROM user_devices_cumulated
                 WHERE as_of_date = dt - INTERVAL '1 day'
             ),
             today AS (
-                SELECT user_id,
-                event_date,
-                JSONB_OBJECT_AGG(browser_type, ARRAY[event_date::TEXT]) as browser_date_json
+                SELECT DISTINCT
+                user_id,
+                browser_type,
+                event_date::TEXT
                 FROM events_dedup_denorm
-                WHERE event_date = dt
-                GROUP BY 1,2
-            ),
-            merged_data AS (
-                SELECT 
-                COALESCE(h.user_id, t.user_id) as user_id,
-                COALESCE(t.event_date, h.as_of_date + INTERVAL '1 day')::DATE as as_of_date,
-                h.device_activity_datelist,
-                t.browser_date_json
-                FROM history h
-                FULL OUTER JOIN today t ON h.user_id = t.user_id
-            ),
-            unnested_merged_json AS (
-                SELECT
-                user_id,
-                as_of_date,
-                key,
-                value
-                FROM merged_data
-                CROSS JOIN LATERAL JSONB_EACH(device_activity_datelist)
-                UNION ALL
-                SELECT
-                user_id,
-                as_of_date,
-                key,
-                value
-                FROM merged_data
-                CROSS JOIN LATERAL JSONB_EACH(browser_date_json)
-            ),
-            unnested_arrays AS (
-                SELECT
-                    user_id,
-                    as_of_date,
-                    key,
-                    jsonb_array_elements(value) as element
-                FROM unnested_merged_json
-                WHERE jsonb_typeof(value) = 'array'
-                
-                UNION ALL
-                
-                SELECT
-                    user_id,
-                    as_of_date,
-                    key,
-                    value as element
-                FROM unnested_merged_json
-                WHERE jsonb_typeof(value) != 'array'
-            ),
-            stacked_json AS (
-                SELECT
-                    user_id,
-                    as_of_date,
-                    key,
-                    jsonb_agg(DISTINCT element) AS merged_value
-                FROM unnested_arrays
-                GROUP BY user_id, as_of_date, key
+                WHERE event_date = dt AND user_id IS NOT NULL
             )
-            SELECT
-            user_id,
-            jsonb_object_agg(key, merged_value) AS device_activity_datelist,
-            as_of_date
-            FROM stacked_json
-            GROUP BY user_id, as_of_date
-            ON CONFLICT (user_id, as_of_date) DO UPDATE
-            SET device_activity_datelist = EXCLUDED.device_activity_datelist;
+            SELECT DISTINCT
+            COALESCE(h.user_id, t.user_id) as user_id,
+            COALESCE(h.browser_type, t.browser_type) as browser_type,
+            CASE
+                WHEN h.device_activity_datelist IS NULL THEN ARRAY[t.event_date::TEXT]
+                WHEN t.event_date IS NOT NULL THEN h.device_activity_datelist || ARRAY[t.event_date::TEXT]
+                ELSE h.device_activity_datelist
+            END as device_activity_datelist,
+            COALESCE(DATE(t.event_date), h.as_of_date + INTERVAL '1 day')::DATE as as_of_date
+            FROM history h
+            FULL OUTER JOIN today t ON h.user_id = t.user_id;
         
         dt := dt + INTERVAL '1 day';
-
         END LOOP;
     COMMIT;
 END $$;
+
+
+-- - Creating `datelist_int` column
+SELECT *,
+CARDINALITY(device_activity_datelist)::BIT(32) AS datelist_int
+FROM user_devices_cumulated;
+
