@@ -141,3 +141,4 @@ homework/your_username
 .venv/
 .env
 .vscode
+*.zip

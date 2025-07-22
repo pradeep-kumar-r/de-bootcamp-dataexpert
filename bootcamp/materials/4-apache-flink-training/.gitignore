@@ -140,3 +140,4 @@ dump.sql
 .venv/
 .env
 .vscode
+*.zip
