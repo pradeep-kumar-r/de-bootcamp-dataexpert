@@ -4,3 +4,11 @@
 .env
 .vscode
 *.zip
+*.dat
+*.log
+*.db
+*.lck
+*.ctrl
+*.env
+__pycache__
+metastore_db
