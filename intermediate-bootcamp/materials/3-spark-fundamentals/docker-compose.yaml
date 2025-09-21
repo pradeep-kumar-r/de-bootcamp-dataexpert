@@ -7,6 +7,7 @@ services:
     build: spark/
     networks:
       iceberg_net:
+      data-handbook-net:
     depends_on:
       - rest
       - minio
@@ -14,6 +15,7 @@ services:
       - ./warehouse:/home/iceberg/warehouse
       - ./notebooks:/home/iceberg/notebooks/notebooks
       - ./data:/home/iceberg/data
+      - ./homework:/home/iceberg/homework
     environment:
       - AWS_ACCESS_KEY_ID=admin
       - AWS_SECRET_ACCESS_KEY=password
@@ -74,3 +76,5 @@ services:
       "
 networks:
   iceberg_net:
+  data-handbook-net:
+    external: true
