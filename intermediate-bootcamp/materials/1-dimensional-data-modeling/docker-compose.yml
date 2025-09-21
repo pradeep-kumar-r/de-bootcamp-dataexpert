@@ -16,6 +16,9 @@ services:
       - ./data.dump:/docker-entrypoint-initdb.d/data.dump
       - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
       - postgres-data:/var/lib/postgresql/data
+    networks:
+      - default
+      - data-handbook-net
   pgadmin:
     image: dpage/pgadmin4
     restart: on-failure
@@ -30,3 +33,9 @@ services:
 volumes:
   postgres-data:
   pgadmin-data:
+
+networks:
+  default:
+    name: 1-dimensional-data-modeling_default
+  data-handbook-net:
+    external: true
