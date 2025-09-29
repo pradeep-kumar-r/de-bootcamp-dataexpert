@@ -14,3 +14,4 @@ __pycache__
 metastore_db
 .ipynb_checkpoints
 .Trash*/
+reserve.txt
